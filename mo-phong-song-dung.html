@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mô phỏng Thí nghiệm: Sóng dừng trên dây</title>
+  <style>
+    :root {
+      --bg-page: #f4f7fb;
+      --bg-card: #ffffff;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --warning: #d97706;
+      --warning-bg: #fffbeb;
+      --danger: #dc2626;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border: #e2e8f0;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      color: var(--primary);
+    }
+
+    header .badge {
+      background: #dbeafe;
+      color: var(--primary);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .status-banner {
+      padding: 14px 18px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      border: 1px solid transparent;
+      transition: all 0.25s ease;
+    }
+
+    .status-banner.resonant {
+      background-color: var(--success-bg);
+      border-color: #6ee7b7;
+      color: #065f46;
+    }
+
+    .status-banner.non-resonant {
+      background-color: var(--warning-bg);
+      border-color: #fcd34d;
+      color: #92400e;
+    }
+
+    .status-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .status-title {
+      font-weight: 700;
+      font-size: 1.05rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-detail {
+      font-size: 0.92rem;
+    }
+
+    .btn-snap {
+      background-color: var(--warning);
+      color: #fff;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      transition: background 0.2s;
+    }
+
+    .btn-snap:hover {
+      background-color: #b45309;
+    }
+
+    .btn-snap:disabled {
+      background-color: #94a3b8;
+      cursor: default;
+      box-shadow: none;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 18px;
+    }
+
+    @media (max-width: 920px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      width: 100%;
+    }
+
+    canvas {
+      width: 100%;
+      height: 410px;
+      display: block;
+      background: #0f172a;
+      border-radius: 8px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-top: 12px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .line-sample {
+      width: 20px;
+      height: 3px;
+      display: inline-block;
+    }
+
+    .physics-note {
+      margin-top: 14px;
+      padding: 12px 14px;
+      background: #f8fafc;
+      border-left: 4px solid var(--primary);
+      border-radius: 6px;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    .control-group {
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .control-group:last-child {
+      border-bottom: none;
+      margin-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 600;
+      font-size: 0.92rem;
+      margin-bottom: 6px;
+    }
+
+    .control-value {
+      color: var(--primary);
+      font-family: monospace;
+      font-size: 0.95rem;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      cursor: pointer;
+    }
+
+    .radio-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .radio-btn {
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      text-align: center;
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 600;
+      background: #f8fafc;
+      transition: all 0.2s;
+    }
+
+    .radio-btn.active {
+      background: #eff6ff;
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .checkbox-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .checkbox-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .playback-btns {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-ctrl {
+      flex: 1;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      background: #fff;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-ctrl:hover {
+      background: #f1f5f9;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: #f1f5f9;
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+    }
+
+    .metric-box span {
+      display: block;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+    }
+
+    .metric-box strong {
+      font-size: 0.98rem;
+      color: var(--text-main);
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>Mô phỏng: Sóng dừng trên dây</h1>
+    <span class="badge">Vật lí 11 • Giao thoa sóng tới &amp; sóng phản xạ</span>
+  </header>
+
+  <div id="statusBanner" class="status-banner resonant">
+    <div class="status-info">
+      <div class="status-title" id="statusTitle">✅ ĐẠT CỘNG HƯỞNG SÓNG DỪNG (Bậc k = 3)</div>
+      <div class="status-detail" id="statusDetail">
+        Điều kiện thỏa mãn: L = 3 · (λ/2). Biên độ bụng sóng đạt cực đại 2A.
+      </div>
+    </div>
+    <button id="btnSnap" class="btn-snap" onclick="snapToNearestResonance()">
+      Tự động chỉnh về Sóng Dừng gần nhất
+    </button>
+  </div>
+
+  <div class="main-grid">
+    <div class="card">
+      <div class="canvas-wrapper">
+        <canvas id="waveCanvas" width="800" height="410"></canvas>
+      </div>
+
+      <div class="legend">
+        <div class="legend-item"><span class="line-sample" style="background:#38bdf8;"></span> Sóng tới (→)</div>
+        <div class="legend-item"><span class="line-sample" style="background:#fb7185;"></span> Sóng phản xạ (←)</div>
+        <div class="legend-item"><span class="line-sample" style="background:#facc15; height:4px;"></span> Sóng tổng hợp (Sóng dừng)</div>
+        <div class="legend-item"><span class="dot" style="background:#ef4444;"></span> Nút sóng (Biên độ = 0)</div>
+        <div class="legend-item"><span class="dot" style="background:#10b981;"></span> Bụng sóng (Biên độ cực đại)</div>
+      </div>
+
+      <div class="physics-note" id="reflectionExplanation"></div>
+    </div>
+
+    <div class="card">
+      <div class="control-group">
+        <div class="control-label"><span>Điều kiện đầu phản xạ (x = L)</span></div>
+        <div class="radio-group">
+          <div id="btnFixed" class="radio-btn active" onclick="setBoundary('fixed')">2 Đầu cố định</div>
+          <div id="btnFree" class="radio-btn" onclick="setBoundary('free')">1 Cố định, 1 Tự do</div>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Tần số nguồn (f)</span>
+          <span class="control-value"><span id="valFreq">30.0</span> Hz</span>
+        </div>
+        <input type="range" id="sliderFreq" min="5" max="80" step="0.1" value="30.0" oninput="updateParams()" />
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Chiều dài dây (L)</span>
+          <span class="control-value"><span id="valLength">1.50</span> m</span>
+        </div>
+        <input type="range" id="sliderLength" min="0.8" max="2.5" step="0.01" value="1.50" oninput="updateParams()" />
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Tốc độ truyền sóng (v)</span>
+          <span class="control-value"><span id="valSpeed">30</span> m/s</span>
+        </div>
+        <input type="range" id="sliderSpeed" min="15" max="60" step="1" value="30" oninput="updateParams()" />
+      </div>
+
+      <div class="control-group">
+        <div class="metrics-grid">
+          <div class="metric-box">
+            <span>Bước sóng (λ = v/f)</span>
+            <strong id="metricLambda">1.00 m</strong>
+          </div>
+          <div class="metric-box">
+            <span>Tỉ số L / (λ/4)</span>
+            <strong id="metricRatio">6.00</strong>
+          </div>
+          <div class="metric-box">
+            <span>Số Bụng sóng</span>
+            <strong id="metricAntinodes">3</strong>
+          </div>
+          <div class="metric-box">
+            <span>Số Nút sóng</span>
+            <strong id="metricNodes">4</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label"><span>Tùy chọn hiển thị</span></div>
+        <div class="checkbox-list">
+          <label class="checkbox-item">
+            <input type="checkbox" id="chkIncident" checked />
+            <span>Hiển thị Sóng tới &amp; mũi tên chiều truyền</span>
+          </label>
+          <label class="checkbox-item">
+            <input type="checkbox" id="chkReflected" checked />
+            <span>Hiển thị Sóng phản xạ &amp; mũi tên chiều truyền</span>
+          </label>
+          <label class="checkbox-item">
+            <input type="checkbox" id="chkEnvelope" checked />
+            <span>Hiển thị Đường bao biên độ sóng dừng</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="playback-btns">
+          <button id="btnPlayPause" class="btn-ctrl" onclick="togglePlay()">⏸ Tạm dừng</button>
+          <button class="btn-ctrl" onclick="stepTime()">⏭ Bước chậm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('waveCanvas');
+const ctx = canvas.getContext('2d');
+
+let state = {
+  boundary: 'fixed',
+  f: 30.0,
+  L: 1.50,
+  v: 30,
+  A: 34,
+  t: 0,
+  isPlaying: true,
+  isResonant: true,
+  k: 3,
+  resonanceFactor: 1.0,
+  nearestFreq: 30.0,
+  errorRatio: 0
+};
+
+function setBoundary(type) {
+  state.boundary = type;
+  document.getElementById('btnFixed').classList.toggle('active', type === 'fixed');
+  document.getElementById('btnFree').classList.toggle('active', type === 'free');
+  updateReflectionNote();
+  updateParams();
+}
+
+function updateReflectionNote() {
+  const box = document.getElementById('reflectionExplanation');
+  if (state.boundary === 'fixed') {
+    box.innerHTML = `<strong>Cơ chế phản xạ tại đầu cố định (x = L):</strong> Sóng phản xạ luôn <strong>ngược pha (đảo pha π rad)</strong> so với sóng tới tại điểm phản xạ. Do đó hai sóng triệt tiêu nhau tại x = L tạo thành một <strong>Nút sóng</strong>. Điều kiện có sóng dừng: <code>L = k · (λ/2)</code> với <code>k = 1, 2, 3...</code> (k bó sóng).`;
+  } else {
+    box.innerHTML = `<strong>Cơ chế phản xạ tại đầu tự do (x = L):</strong> Vòng khuyên trượt không ma sát giúp sóng phản xạ luôn <strong>cùng pha</strong> với sóng tới tại điểm phản xạ. Hai sóng tăng cường lẫn nhau tại x = L tạo thành một <strong>Bụng sóng</strong>. Điều kiện có sóng dừng: <code>L = (2k + 1) · (λ/4)</code> với <code>k = 0, 1, 2...</code> (k bó nguyên + 1 nửa bó).`;
+  }
+}
+
+function updateParams() {
+  state.f = parseFloat(document.getElementById('sliderFreq').value);
+  state.L = parseFloat(document.getElementById('sliderLength').value);
+  state.v = parseFloat(document.getElementById('sliderSpeed').value);
+
+  document.getElementById('valFreq').textContent = state.f.toFixed(1);
+  document.getElementById('valLength').textContent = state.L.toFixed(2);
+  document.getElementById('valSpeed').textContent = state.v;
+
+  const lambda = state.v / state.f;
+  const quarterWaves = state.L / (lambda / 4);
+
+  let nearestQuarter, kVal, fRes;
+  if (state.boundary === 'fixed') {
+    kVal = Math.max(1, Math.round(quarterWaves / 2));
+    nearestQuarter = 2 * kVal;
+    fRes = (kVal * state.v) / (2 * state.L);
+  } else {
+    kVal = Math.max(0, Math.round((quarterWaves - 1) / 2));
+    nearestQuarter = 2 * kVal + 1;
+    fRes = ((2 * kVal + 1) * state.v) / (4 * state.L);
+  }
+
+  state.k = kVal;
+  state.nearestFreq = fRes;
+
+  const diffQuarter = Math.abs(quarterWaves - nearestQuarter);
+  const tolerance = 0.08;
+  state.errorRatio = diffQuarter;
+  state.isResonant = diffQuarter <= tolerance;
+
+  const sharpness = 14.0;
+  state.resonanceFactor = 0.24 + 0.76 / (1 + sharpness * diffQuarter * diffQuarter);
+
+  updateUI(lambda, quarterWaves);
+}
+
+function updateUI(lambda, quarterWaves) {
+  document.getElementById('metricLambda').textContent = lambda.toFixed(2) + ' m';
+  document.getElementById('metricRatio').textContent = quarterWaves.toFixed(2);
+
+  const banner = document.getElementById('statusBanner');
+  const title = document.getElementById('statusTitle');
+  const detail = document.getElementById('statusDetail');
+  const btnSnap = document.getElementById('btnSnap');
+
+  if (state.isResonant) {
+    banner.className = 'status-banner resonant';
+    const nodesCount = state.k + 1;
+    const antinodesCount = state.boundary === 'fixed' ? state.k : state.k + 1;
+
+    document.getElementById('metricNodes').textContent = nodesCount;
+    document.getElementById('metricAntinodes').textContent = antinodesCount;
+
+    const formulaText = state.boundary === 'fixed'
+      ? `L = ${state.k}·(λ/2)`
+      : `L = ${2 * state.k + 1}·(λ/4)`;
+
+    title.innerHTML = `✅ ĐẠT CỘNG HƯỞNG SÓNG DỪNG — Bậc k = ${state.k}`;
+    detail.innerHTML = `Điều kiện thỏa mãn: <strong>${formulaText}</strong> (Tần số chuẩn: ${state.nearestFreq.toFixed(1)} Hz). Hiển thị rõ <strong>${antinodesCount} Bụng sóng</strong> và <strong>${nodesCount} Nút sóng</strong>.`;
+    btnSnap.disabled = true;
+    btnSnap.textContent = 'Đang ở trạng thái Cộng hưởng';
+  } else {
+    banner.className = 'status-banner non-resonant';
+    document.getElementById('metricNodes').textContent = 'Không ổn định';
+    document.getElementById('metricAntinodes').textContent = 'Suy giảm';
+
+    title.innerHTML = `⚠️ CHƯA ĐẠT CỘNG HƯỞNG — Sóng không ổn định / Suy giảm biên độ`;
+    detail.innerHTML = `Sóng phản xạ nhiều lần lệch pha làm triệt tiêu năng lượng cộng hưởng. Bậc gần nhất là <strong>k = ${state.k}</strong> tại tần số <strong>f = ${state.nearestFreq.toFixed(1)} Hz</strong>.`;
+    btnSnap.disabled = false;
+    btnSnap.textContent = `Tự động chỉnh về Sóng Dừng gần nhất (${state.nearestFreq.toFixed(1)} Hz)`;
+  }
+}
+
+function snapToNearestResonance() {
+  const slider = document.getElementById('sliderFreq');
+  const targetF = Math.min(80, Math.max(5, state.nearestFreq));
+  slider.value = targetF.toFixed(1);
+  updateParams();
+}
+
+function togglePlay() {
+  state.isPlaying = !state.isPlaying;
+  document.getElementById('btnPlayPause').textContent = state.isPlaying ? '⏸ Tạm dừng' : '▶ Tiếp tục';
+}
+
+function stepTime() {
+  state.isPlaying = false;
+  document.getElementById('btnPlayPause').textContent = '▶ Tiếp tục';
+  state.t += 0.015;
+}
+
+function drawArrow(x, y, dir, color, label) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 2.5;
+
+  const len = 36;
+  const endX = x + dir * len;
+
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(endX, y);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(endX, y);
+  ctx.lineTo(endX - dir * 9, y - 5);
+  ctx.lineTo(endX - dir * 9, y + 5);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.font = 'bold 12px Segoe UI, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(label, x + dir * (len / 2), y - 9);
+  ctx.restore();
+}
+
+function render() {
+  const W = canvas.width;
+  const H = canvas.height;
+  const padLeft = 65;
+  const padRight = 65;
+  const drawW = W - padLeft - padRight;
+  const centerY = H / 2 + 10;
+
+  ctx.clearRect(0, 0, W, H);
+
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+  ctx.lineWidth = 1;
+  for (let x = padLeft; x <= W - padRight; x += 40) {
+    ctx.beginPath();
+    ctx.moveTo(x, 30);
+    ctx.lineTo(x, H - 30);
+    ctx.stroke();
+  }
+
+  ctx.strokeStyle = 'rgba(226, 232, 240, 0.35)';
+  ctx.setLineDash([6, 4]);
+  ctx.beginPath();
+  ctx.moveTo(padLeft, centerY);
+  ctx.lineTo(W - padRight, centerY);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  const lambda = state.v / state.f;
+  const kWave = (2 * Math.PI) / lambda;
+  const omegaVisual = 2 * Math.PI * (state.f / 18);
+  const phase = omegaVisual * state.t;
+
+  const showIncident = document.getElementById('chkIncident').checked;
+  const showReflected = document.getElementById('chkReflected').checked;
+  const showEnvelope = document.getElementById('chkEnvelope').checked;
+
+  const signRef = state.boundary === 'fixed' ? -1 : 1;
+
+  if (showEnvelope) {
+    ctx.save();
+    ctx.strokeStyle = state.isResonant
+      ? 'rgba(250, 204, 21, 0.35)'
+      : 'rgba(250, 204, 21, 0.14)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([5, 5]);
+
+    for (let s of [-1, 1]) {
+      ctx.beginPath();
+      for (let px = 0; px <= drawW; px += 2) {
+        const x = (px / drawW) * state.L;
+        const spatialFactor = state.boundary === 'fixed'
+          ? Math.abs(Math.sin(kWave * (state.L - x)))
+          : Math.abs(Math.cos(kWave * (state.L - x)));
+        const envY = centerY + s * (2 * state.A * state.resonanceFactor * spatialFactor);
+        if (px === 0) ctx.moveTo(padLeft + px, envY);
+        else ctx.lineTo(padLeft + px, envY);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  if (showIncident) {
+    ctx.save();
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let px = 0; px <= drawW; px += 2) {
+      const x = (px / drawW) * state.L;
+      const y1 = state.A * Math.sin(phase - kWave * x);
+      if (px === 0) ctx.moveTo(padLeft + px, centerY - y1);
+      else ctx.lineTo(padLeft + px, centerY - y1);
+    }
+    ctx.stroke();
+
+    drawArrow(padLeft + 45, 42, 1, '#38bdf8', 'Sóng tới');
+    ctx.restore();
+  }
+
+  if (showReflected) {
+    ctx.save();
+    ctx.strokeStyle = '#fb7185';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let px = 0; px <= drawW; px += 2) {
+      const x = (px / drawW) * state.L;
+      const y2 = signRef * state.A * Math.sin(phase - 2 * kWave * state.L + kWave * x);
+      if (px === 0) ctx.moveTo(padLeft + px, centerY - y2);
+      else ctx.lineTo(padLeft + px, centerY - y2);
+    }
+    ctx.stroke();
+
+    const refLabel = state.boundary === 'fixed' ? 'Phản xạ (đảo pha)' : 'Phản xạ (cùng pha)';
+    drawArrow(W - padRight - 45, 42, -1, '#fb7185', refLabel);
+    ctx.restore();
+  }
+
+  ctx.save();
+  ctx.strokeStyle = state.isResonant ? '#facc15' : 'rgba(250, 204, 21, 0.72)';
+  ctx.lineWidth = state.isResonant ? 4 : 2.8;
+  if (state.isResonant) {
+    ctx.shadowColor = 'rgba(250, 204, 21, 0.55)';
+    ctx.shadowBlur = 10;
+  }
+
+  ctx.beginPath();
+  for (let px = 0; px <= drawW; px += 2) {
+    const x = (px / drawW) * state.L;
+    const y1 = state.A * Math.sin(phase - kWave * x);
+    const y2 = signRef * state.A * Math.sin(phase - 2 * kWave * state.L + kWave * x);
+
+    let ySum = (y1 + y2) * state.resonanceFactor;
+    if (!state.isResonant) {
+      ySum += 0.28 * state.A * Math.sin(phase * 1.15 - kWave * x);
+    }
+
+    if (px === 0) ctx.moveTo(padLeft + px, centerY - ySum);
+    else ctx.lineTo(padLeft + px, centerY - ySum);
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillRect(padLeft - 8, centerY - 35, 8, 70);
+
+  const endX = padLeft + drawW;
+  if (state.boundary === 'fixed') {
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(endX, centerY - 35, 10, 70);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '12px Segoe UI';
+    ctx.textAlign = 'center';
+    ctx.fillText('Đầu cố định', endX, centerY + 52);
+  } else {
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(endX, centerY - 85);
+    ctx.lineTo(endX, centerY + 85);
+    ctx.stroke();
+
+    const y1L = state.A * Math.sin(phase - kWave * state.L);
+    const y2L = signRef * state.A * Math.sin(phase - kWave * state.L);
+    const ringY = centerY - (y1L + y2L) * state.resonanceFactor;
+
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.arc(endX, ringY, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '12px Segoe UI';
+    ctx.textAlign = 'center';
+    ctx.fillText('Đầu tự do', endX, centerY + 102);
+  }
+
+  if (state.isResonant) {
+    drawNodesAndAntinodes(padLeft, drawW, centerY);
+  } else {
+    ctx.save();
+    ctx.fillStyle = 'rgba(251, 191, 36, 0.85)';
+    ctx.font = 'bold 14px Segoe UI, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Sóng chưa ổn định (Lệch điều kiện cộng hưởng)', W / 2, H - 16);
+    ctx.restore();
+  }
+
+  if (state.isPlaying) {
+    state.t += 0.016;
+  }
+  requestAnimationFrame(render);
+}
+
+function drawNodesAndAntinodes(padLeft, drawW, centerY) {
+  const k = state.k;
+  let nodesU = [];
+  let antinodesU = [];
+
+  if (state.boundary === 'fixed') {
+    for (let m = 0; m <= k; m++) nodesU.push(m / k);
+    for (let m = 0; m < k; m++) antinodesU.push((2 * m + 1) / (2 * k));
+  } else {
+    const denom = 2 * k + 1;
+    for (let m = 0; m <= k; m++) nodesU.push((2 * m) / denom);
+    for (let m = 0; m <= k; m++) antinodesU.push((2 * m + 1) / denom);
+  }
+
+  nodesU.forEach((u, idx) => {
+    const px = padLeft + u * drawW;
+    ctx.save();
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath();
+    ctx.arc(px, centerY, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = '#fca5a5';
+    ctx.font = 'bold 11px Segoe UI, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`N${idx + 1}`, px, centerY + 20);
+    ctx.restore();
+  });
+
+  const maxAmpPx = 2 * state.A * state.resonanceFactor;
+  antinodesU.forEach((u, idx) => {
+    const px = padLeft + u * drawW;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(16, 185, 129, 0.45)';
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(px, centerY - maxAmpPx);
+    ctx.lineTo(px, centerY + maxAmpPx);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = '#10b981';
+    ctx.beginPath();
+    ctx.arc(px, centerY - maxAmpPx, 4.5, 0, Math.PI * 2);
+    ctx.arc(px, centerY + maxAmpPx, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#6ee7b7';
+    ctx.font = 'bold 11px Segoe UI, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`B${idx + 1}`, px, centerY - maxAmpPx - 9);
+    ctx.restore();
+  });
+
+  ctx.save();
+  ctx.fillStyle = '#10b981';
+  ctx.font = 'bold 14px Segoe UI, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(`Cộng hưởng bậc k = ${state.k}`, padLeft, 24);
+  ctx.restore();
+}
+
+updateReflectionNote();
+updateParams();
+requestAnimationFrame(render);
+</script>
+<script src="nav.js"></script>
+</body>
+</html>
